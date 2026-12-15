@@ -1,0 +1,73 @@
+import { z } from "zod";
+export declare const AgentKeySchema: z.ZodEnum<["monitor-editorial", "radar-legislativo"]>;
+export declare const AgentInputSchema: z.ZodObject<{
+    taskId: z.ZodString;
+    tenantId: z.ZodString;
+    caseFileId: z.ZodOptional<z.ZodString>;
+    agentKey: z.ZodEnum<["monitor-editorial", "radar-legislativo"]>;
+    sourceIds: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    inputReferences: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    requestedOperation: z.ZodString;
+    correlationId: z.ZodString;
+    requestedBy: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    taskId: string;
+    tenantId: string;
+    agentKey: "monitor-editorial" | "radar-legislativo";
+    sourceIds: string[];
+    inputReferences: string[];
+    requestedOperation: string;
+    correlationId: string;
+    requestedBy: string;
+    caseFileId?: string | undefined;
+}, {
+    taskId: string;
+    tenantId: string;
+    agentKey: "monitor-editorial" | "radar-legislativo";
+    requestedOperation: string;
+    correlationId: string;
+    requestedBy: string;
+    caseFileId?: string | undefined;
+    sourceIds?: string[] | undefined;
+    inputReferences?: string[] | undefined;
+}>;
+export type AgentInput = z.infer<typeof AgentInputSchema>;
+export declare const RunStatusSchema: z.ZodEnum<["queued", "running", "completed", "failed", "cancelled", "needs_review"]>;
+export declare const AgentOutputSchema: z.ZodObject<{
+    taskId: z.ZodString;
+    agentKey: z.ZodEnum<["monitor-editorial", "radar-legislativo"]>;
+    status: z.ZodEnum<["queued", "running", "completed", "failed", "cancelled", "needs_review"]>;
+    summary: z.ZodString;
+    findings: z.ZodArray<z.ZodUnknown, "many">;
+    claims: z.ZodArray<z.ZodUnknown, "many">;
+    evidenceReferences: z.ZodArray<z.ZodString, "many">;
+    warnings: z.ZodArray<z.ZodString, "many">;
+    requiresHumanReview: z.ZodLiteral<true>;
+    agentVersion: z.ZodString;
+    correlationId: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    taskId: string;
+    agentKey: "monitor-editorial" | "radar-legislativo";
+    status: "queued" | "running" | "completed" | "failed" | "cancelled" | "needs_review";
+    correlationId: string;
+    summary: string;
+    findings: unknown[];
+    claims: unknown[];
+    evidenceReferences: string[];
+    warnings: string[];
+    requiresHumanReview: true;
+    agentVersion: string;
+}, {
+    taskId: string;
+    agentKey: "monitor-editorial" | "radar-legislativo";
+    status: "queued" | "running" | "completed" | "failed" | "cancelled" | "needs_review";
+    correlationId: string;
+    summary: string;
+    findings: unknown[];
+    claims: unknown[];
+    evidenceReferences: string[];
+    warnings: string[];
+    requiresHumanReview: true;
+    agentVersion: string;
+}>;
+export type AgentOutput = z.infer<typeof AgentOutputSchema>;

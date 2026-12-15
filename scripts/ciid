@@ -1,0 +1,58 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Comando de operación local de MONITOR CIID 2.0
+APP="$HOME/ciid"
+PGDATA="$PREFIX/var/lib/postgresql"
+
+pg_up() {
+  if ! pg_ctl -D "$PGDATA" status >/dev/null 2>&1; then
+    pg_ctl -D "$PGDATA" -l "$HOME/postgres.log" start >/dev/null
+  fi
+  for i in $(seq 1 30); do pg_isready -q -h 127.0.0.1 && return 0; sleep 1; done
+  echo "PostgreSQL no arrancó (ver ~/postgres.log)"; return 1
+}
+
+case "$1" in
+  start)
+    pg_up || exit 1
+    cd "$APP" || exit 1
+    if pgrep -f "apps/api/dist/server.js" >/dev/null; then echo "La API ya está corriendo"; exit 0; fi
+    nohup node apps/api/dist/server.js > "$HOME/ciid-api.log" 2>&1 &
+    sleep 2
+    curl -s localhost:3000/health && echo "" || echo "La API no respondió (ver ~/ciid-api.log)"
+    ;;
+  stop)
+    pkill -f "apps/api/dist/server.js" && echo "API detenida" || echo "La API no estaba corriendo"
+    pg_ctl -D "$PGDATA" stop >/dev/null 2>&1 && echo "PostgreSQL detenido" || true
+    ;;
+  status)
+    pg_ctl -D "$PGDATA" status >/dev/null 2>&1 && echo "PostgreSQL: corriendo" || echo "PostgreSQL: detenido"
+    curl -s --max-time 3 localhost:3000/health >/dev/null && echo "API: corriendo" || echo "API: detenida"
+    ;;
+  feed)
+    shift; pg_up || exit 1; cd "$APP" && node apps/api/dist/feed.js "$@"
+    ;;
+  demo)
+    pg_up || exit 1; cd "$APP" || exit 1
+    node scripts/feed-demo.mjs & DEMO=$!
+    sleep 2
+    node apps/api/dist/feed.js add monitor-noticias "Fuente de prueba" "http://127.0.0.1:8099/feed.xml"
+    node apps/api/dist/feed.js run monitor-noticias
+    node apps/api/dist/feed.js run monitor-noticias
+    kill $DEMO 2>/dev/null
+    psql -d monitor_ciid -c "select title, state from case_files order by created_at desc limit 5;"
+    ;;
+  test)
+    pg_up || exit 1; cd "$APP" && npm test
+    ;;
+  backup)
+    pg_up || exit 1
+    D="$HOME/storage/downloads"; [ -d "$D" ] || D="$HOME"
+    TS="$(date +%Y%m%d-%H%M)"
+    pg_dump monitor_ciid > "$D/ciid-db-$TS.sql"
+    tar czf "$D/ciid-codigo-$TS.tgz" --exclude=node_modules --exclude=.next --exclude=.env -C "$HOME" ciid
+    echo "Respaldo guardado en $D (ciid-db-$TS.sql y ciid-codigo-$TS.tgz). El .env NO se incluye."
+    ;;
+  *)
+    echo "Uso: ciid {start|stop|status|demo|feed|test|backup}"
+    ;;
+esac

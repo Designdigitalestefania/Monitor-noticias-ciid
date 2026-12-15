@@ -1,0 +1,15 @@
+{
+  "name": "monitor-ciid-2",
+  "private": true,
+  "version": "0.3.0",
+  "description": "MONITOR CIID 2.0 — La tecnología asiste. El periodista decide.",
+  "workspaces": ["apps/*", "packages/*", "services/*"],
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "build": "npm run build -w @ciid/contracts && npm run build -w @ciid/api",
+    "migrate": "npm run migrate -w @ciid/api",
+    "seed": "npm run seed -w @ciid/api",
+    "start": "npm run start -w @ciid/api",
+    "test": "npm run test -w @ciid/contracts && npm run test -w @ciid/api"
+  }
+}
